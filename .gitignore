@@ -1,0 +1,27 @@
+# build outputs
+backend/target/
+frontend/dist/
+frontend/node_modules/
+ai-service/.venv/
+ai-service/__pycache__/
+**/__pycache__/
+*.pyc
+
+# environment & secrets
+.env
+*.env.local
+infra/.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+Thumbs.db
+.DS_Store
+
+# logs & artifacts
+*.log
+ai-service/models/*.pkl
+ai-service/models/*.json

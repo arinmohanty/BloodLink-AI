@@ -1,0 +1,84 @@
+/* BloodLink AI design tokens — the ONLY place raw colors live (design-system.md §2,§7).
+   Components reference these via Tailwind utilities; charts read them at render. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 44%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+
+    --primary: 350 80% 44%; /* BloodLink crimson */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 91% 35%; /* clinical blue */
+    --secondary-foreground: 0 0% 100%;
+    --ring: 350 80% 44%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* semantic status (identical meaning across every portal) */
+    --success: 142 71% 35%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 44%;
+    --warning-foreground: 0 0% 100%;
+    --danger: 0 72% 42%;
+    --danger-foreground: 0 0% 100%;
+    --info: 199 89% 40%;
+    --info-foreground: 0 0% 100%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
+    --card: 222 44% 10%;
+    --card-foreground: 210 40% 96%;
+    --muted: 217 33% 14%;
+    --muted-foreground: 215 20% 62%;
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+
+    --primary: 350 84% 56%; /* lightened for ≥4.5:1 on dark cards */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 91% 65%;
+    --secondary-foreground: 222 47% 11%;
+    --ring: 350 84% 56%;
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 60% 45%;
+    --warning: 38 92% 55%;
+    --danger: 0 72% 55%;
+    --info: 199 89% 58%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* tabular figures for KPIs and tables */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  /* respect reduced-motion: pulse becomes a static bold ring */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-pulse-critical {
+      animation: none;
+      outline: 2px solid hsl(var(--danger));
+    }
+    .animate-row-flash {
+      animation: none;
+    }
+  }
+}

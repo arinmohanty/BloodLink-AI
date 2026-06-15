@@ -1,0 +1,82 @@
+name: CI
+
+# Build + test all three services on every push/PR. Each job is independent so a
+# frontend change doesn't wait on the (slower) backend Testcontainers run.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (JUnit + Testcontainers + JaCoCo)
+    runs-on: ubuntu-latest        # Docker present → Testcontainers works
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build & test (with coverage gate)
+        working-directory: backend
+        run: mvn -B verify
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco
+          path: backend/target/site/jacoco/
+
+  frontend:
+    name: Frontend (tsc + vitest + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci || npm install
+      - name: Type-check + test
+        working-directory: frontend
+        run: |
+          npm run test
+          npm run build
+
+  ai-service:
+    name: AI service (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        working-directory: ai-service
+        run: pip install -r requirements.txt
+      - name: Test
+        working-directory: ai-service
+        run: pytest -q
+
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: npm audit (high+)
+        working-directory: frontend
+        run: npm audit --audit-level=high || true   # report, don't block (tune in prod)
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r ai-service/requirements.txt || true

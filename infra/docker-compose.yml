@@ -1,0 +1,72 @@
+# BloodLink AI — local development stack
+#   docker compose --env-file .env up --build
+# Services exposed locally: backend :8080, postgres :5432, mailhog UI :8025.
+# In production only Nginx is exposed (architecture.md §5); this file is the dev profile.
+
+name: bloodlink
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16        # PostgreSQL 16 + pgvector (chatbot RAG)
+    environment:
+      POSTGRES_DB: bloodlink
+      POSTGRES_USER: ${DB_USER:-bloodlink}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bloodlink}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-bloodlink} -d bloodlink"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1        # dev SMTP sink — UI at http://localhost:8025
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build: ../backend
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}   # dev = demo seed data
+      DB_URL: jdbc:postgresql://postgres:5432/bloodlink
+      DB_USER: ${DB_USER:-bloodlink}
+      DB_PASSWORD: ${DB_PASSWORD:-bloodlink}
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (>= 64 chars)}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      AI_BASE_URL: http://ai-service:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ai-service:
+    build: ../ai-service
+    environment:
+      # read-only feature access to the core schema; the service writes only to ai.*
+      AI_DATABASE_URL: postgresql://${DB_USER:-bloodlink}:${DB_PASSWORD:-bloodlink}@postgres:5432/bloodlink
+    expose:
+      - "8000"                 # internal-only: never published to the host/edge
+    volumes:
+      - ai-models:/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ../frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  ai-models:

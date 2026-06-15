@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: bloodlink-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bloodlink}
+    username: ${DB_USER:bloodlink}
+    password: ${DB_PASSWORD:bloodlink}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      pool-name: bloodlink-pool
+
+  jpa:
+    hibernate:
+      ddl-auto: none            # Flyway owns the schema
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+
+  flyway:
+    schemas: core, ai
+    default-schema: core
+
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+
+server:
+  port: 8080
+  forward-headers-strategy: framework   # honor X-Forwarded-* from Nginx
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}
+
+bloodlink:
+  security:
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}   # >= 64 chars in prod
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    refresh-cookie-name: bl_refresh
+    cookie-secure: ${COOKIE_SECURE:false}
+    max-failed-logins: 5
+    lockout-duration: 15m
+  mail:
+    from: ${MAIL_FROM:no-reply@bloodlink.local}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  donation:
+    min-interval-days: 90        # configurable deferral interval (PRD glossary)
+    min-age: 18
+    max-age: 65
+    min-weight-kg: 50
+  ai:
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      ai:
+        sliding-window-size: 10
+        failure-rate-threshold: 50           # open after 50% failures over 10 calls
+        wait-duration-in-open-state: 30s     # try again after 30s (architecture §6)
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+
+logging:
+  level:
+    com.bloodlink: ${LOG_LEVEL:INFO}

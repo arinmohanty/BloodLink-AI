@@ -1,0 +1,19 @@
+# Test profile overrides. Datasource is injected by AbstractIntegrationTest
+# (Testcontainers). The dev seeder is @Profile("dev") so it never runs here.
+spring:
+  flyway:
+    schemas: core, ai
+    default-schema: core
+  mail:
+    host: localhost
+    port: 3025          # nothing listens; MailService swallows send failures by design
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+bloodlink:
+  cors:
+    allowed-origins: http://localhost:5173
+  ai:
+    base-url: http://localhost:9999   # unreachable on purpose: proves AI-down degradation
